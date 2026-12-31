@@ -346,7 +346,7 @@ function pintar() {
   $$('nav button').forEach(b => b.dataset.tab === E.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   (E.tab === 'ventas' ? ventas : inicio)();
 }
-const PIE = `<footer><p>Los importes están en pesos de cada momento, sin ajustar por inflación. La venta es el total de cada pedido, con el envío incluido, igual que en Tienda Nube.</p><p>Hasta mayo de 2025 se suman las ventas manuales y mayoristas de la planilla de gestión. Las producciones a terceros van aparte.</p><p><a class="link" href="stock.html">Tablero de stock anterior</a></p></footer>`;
+const PIE = `<footer><p>Los importes están en pesos de cada momento, sin ajustar por inflación. La venta es el total de cada pedido, con el envío incluido, igual que en Tienda Nube.</p><p>Hasta mayo de 2025 se suman las ventas manuales y mayoristas de la planilla de gestión. Las producciones a terceros van aparte.</p></footer>`;
 
 /* ================= inicio ================= */
 function inicio() {
