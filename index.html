@@ -1,551 +1,496 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Shaka · Tablero de Stock</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <style>
-    @font-face { font-family: 'HN'; src: url('//d2az8otjr0j19j.cloudfront.net/templates/001/708/518/twig/static/fonts/HelveticaNeue-Roman.woff2') format('woff2'); font-weight: 400; }
-    @font-face { font-family: 'HN'; src: url('//d2az8otjr0j19j.cloudfront.net/templates/001/708/518/twig/static/fonts/HelveticaNeue-Medium.woff2') format('woff2'); font-weight: 500; }
-    @font-face { font-family: 'HN'; src: url('//d2az8otjr0j19j.cloudfront.net/templates/001/708/518/twig/static/fonts/HelveticaNeue-Bold.woff2') format('woff2'); font-weight: 700; }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<meta name="format-detection" content="telephone=no">
+<title>Shaka · Gestión</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#fff;--panel:#f7f7f7;--line:#e6e6e6;--ink:#0a0a0a;--soft:#666;--accent:#3993bb;--accent-ink:#20698a;--wash:#eaf4f8;
+  --up:#15713a;--down:#b3261e;
+  --ONLINE:#3993bb;--MAYORISTA:#f47230;--SHOWROOM:#00b894;--EVENTO:#f2a600;--TERCEROS:#ee7fac;
+}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 'Helvetica Neue',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left))}
+.num{font-variant-numeric:tabular-nums}
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --bg: #ffffff;
-      --surface: #f8f8f8;
-      --border: #e7e7e7;
-      --text: #0a0a0a;
-      --muted: #888888;
-      --accent: #3993bb;
-      --accent-dim: rgba(57,147,187,.1);
-    }
-    body { background: var(--bg); color: var(--text); font-family: 'HN', 'Helvetica Neue', Helvetica, Arial, sans-serif; min-height: 100vh; }
+#login{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px}
+#login img{height:36px}
+#login form{display:flex;gap:8px;width:min(340px,86vw);margin-top:14px}
+#login input{flex:1;border:1px solid var(--line);border-radius:4px;padding:0 14px;height:48px;font-size:16px;background:var(--panel)}
+.btn{background:var(--ink);color:#fff;border-radius:4px;padding:0 18px;height:48px;font-weight:700}
+.btn:disabled{opacity:.5}
+#msg{min-height:22px;color:var(--soft);font-size:14px;text-align:center;max-width:340px}
+#msg.mal{color:var(--down)}
 
-    /* Upload */
-    #upload-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; gap: 16px; }
-    .upload-logo { height: 36px; object-fit: contain; }
-    .sub { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
-    .drop-zone {
-      width: 400px; height: 180px;
-      border: 1.5px dashed var(--border); border-radius: 4px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-      cursor: pointer; transition: border-color .2s, background .2s; margin-top: 8px;
-    }
-    .drop-zone:hover, .drop-zone.over { border-color: var(--accent); background: var(--accent-dim); }
-    .drop-label { font-size: 13px; color: var(--muted); }
-    .drop-hint  { font-size: 11px; color: #bbb; }
-    .btn { background: var(--accent); color: #fff; border: none; padding: 10px 22px; border-radius: 3px; font-size: 12px; font-weight: 500; font-family: inherit; letter-spacing: .5px; cursor: pointer; transition: opacity .15s; }
-    .btn:hover { opacity: .85; }
-    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 7px 16px; border-radius: 3px; font-size: 11px; font-family: inherit; cursor: pointer; transition: border-color .15s, color .15s; }
-    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
-    .error-msg { color: #c0392b; font-size: 12px; display: none; max-width: 400px; text-align: center; }
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+header .wrap{display:flex;align-items:center;gap:28px;height:62px}
+header img{height:21px;display:block}
+nav{display:flex;gap:4px;height:100%}
+nav button,nav a{height:100%;padding:0 12px;color:var(--soft);font-weight:500;border-bottom:3px solid transparent;border-top:3px solid transparent;text-decoration:none;display:flex;align-items:center}
+nav button[aria-current=page]{color:var(--ink);font-weight:700;border-bottom-color:var(--accent)}
+.act{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--soft);text-align:right;line-height:1.25}
+.act button{height:40px;padding:0 14px;border:1px solid var(--line);border-radius:4px;font-weight:700;color:var(--ink);font-size:14px;white-space:nowrap}
+.act button:hover{border-color:var(--accent);color:var(--accent-ink)}
+.act button:disabled{opacity:.55}
+#aviso{background:#fff4e0;color:#6b4300;font-size:14px;padding:10px 0}
+main.wrap{padding-top:26px;padding-bottom:70px}
+main.espera{opacity:.55}
 
-    /* Dashboard */
-    #dashboard { display: none; padding: 24px 32px; max-width: 1280px; margin: 0 auto; }
+h1{font-size:17px;font-weight:700}
+h2{font-size:17px;font-weight:700;letter-spacing:-.005em}
+.sub{color:var(--soft);font-size:13.5px}
+.mes{display:flex;align-items:center;gap:6px}
+.mes button{width:40px;height:40px;border:1px solid var(--line);border-radius:4px;font-size:18px;line-height:1}
+.mes button:disabled{opacity:.3}
+.mes h1{min-width:154px;text-align:center}
 
-    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
-    .header-left { display: flex; align-items: center; gap: 16px; }
-    .header-logo-img { height: 28px; object-fit: contain; }
-    .header-divider { width: 1px; height: 20px; background: var(--border); }
-    .header-sub { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
-    .update-date { font-size: 11px; color: var(--muted); }
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:44px;margin-top:22px;align-items:stretch}
+.big{font-size:clamp(46px,6.4vw,76px);font-weight:700;letter-spacing:-.035em;line-height:1;margin:18px 0 8px;white-space:nowrap}
+.deltas{display:grid;gap:9px;margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.deltas div{display:flex;justify-content:space-between;gap:12px}
+.dl{font-weight:700;white-space:nowrap}.up{color:var(--up)}.down{color:var(--down)}.nd{color:var(--soft);font-weight:400}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line);margin-top:34px}
+.tiles>div{background:var(--bg);padding:16px 18px 16px 0}
+.tiles>div+div{padding-left:18px}
+.tiles>div>span{display:block;font-size:13.5px;color:var(--soft)}
+.tiles b{display:block;font-size:25px;letter-spacing:-.02em;line-height:1.25;white-space:nowrap}
+.tiles small{font-size:13px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px;margin-top:44px}
+.full{grid-column:1/-1}
+section>.cab{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:16px;flex-wrap:wrap;min-height:32px}
+.link{color:var(--accent-ink);font-weight:700;font-size:14px;min-height:32px}
+.link:hover{text-decoration:underline}
+.vacio{color:var(--soft);padding:22px 0}
 
-    .cards { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 16px 20px; }
-    .card-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 8px; }
-    .card-value { font-size: 24px; font-weight: 700; line-height: 1; }
-    .card-sub { font-size: 11px; color: var(--muted); margin-top: 5px; }
+.fil{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center}
+.fil select,.fil input,.busca{height:42px;border:1px solid var(--line);border-radius:4px;padding:0 10px;background:var(--bg);font-size:15px}
+.fil label{font-size:13.5px;color:var(--soft);display:flex;align-items:center;gap:8px}
+.fil label select,.fil label input{color:var(--ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{height:38px;padding:0 12px;border:1px solid var(--line);border-radius:19px;font-size:14px;color:var(--soft);display:flex;align-items:center;gap:7px}
+.chips button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.chips button[aria-pressed=false] i{opacity:.3}
+i.k{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+i.k.l{height:3px;width:16px;border-radius:2px}
+.ley{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:13.5px;color:var(--soft);margin-bottom:8px}
+.ley span{display:flex;align-items:center;gap:6px}
 
-    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-    .chart-box { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 20px 24px; }
-    .box-title { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 16px; }
+svg{display:block;width:100%;overflow:visible}
+svg text{font-size:12.5px;fill:var(--soft);font-family:inherit}
+svg text.f{fill:var(--ink);font-weight:700}
+.zona{fill:transparent}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:#fff;border-radius:4px;padding:9px 12px;font-size:13px;line-height:1.5;max-width:270px}
+#tip b{font-size:14px}#tip div{display:flex;gap:8px;align-items:center;justify-content:space-between}#tip div span{color:#c9c9c9;display:flex;gap:6px;align-items:center}
 
-    .table-box { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 20px 24px; }
-    .table-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
-    .table-filters { display: flex; gap: 6px; flex-wrap: wrap; }
-    .filter-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 4px 12px; border-radius: 3px; font-size: 11px; font-family: inherit; cursor: pointer; transition: all .15s; }
-    .filter-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
-    .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
-
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); border-bottom: 1px solid var(--border); padding: 7px 10px; font-weight: 500; }
-    td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    tr:last-child td { border-bottom: none; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-
-    .tag { display: inline-block; background: var(--accent-dim); color: var(--accent); border-radius: 2px; padding: 2px 7px; font-size: 10px; font-weight: 500; letter-spacing: .5px; }
-    .badge-bajo { background: rgba(220,143,56,.12); color: #b86e00; border-radius: 2px; padding: 2px 8px; font-size: 11px; font-weight: 500; }
-    .empty-state { text-align: center; padding: 40px; color: var(--muted); font-size: 12px; }
-
-    .rubro-row { cursor: pointer; }
-    .rubro-row td { background: #f0f0f0; border-bottom: 1px solid var(--border); }
-    .rubro-row:hover td { background: #eaeaea; }
-    .rubro-row-inner { display: flex; align-items: center; gap: 10px; }
-    .chevron { font-size: 9px; color: var(--muted); transition: transform .2s; display: inline-block; width: 12px; }
-    .chevron.open { transform: rotate(90deg); color: var(--accent); }
-    .product-row td { background: #fff; }
-    .product-row:hover td { background: #fafafa; }
-
-    .ajustes { display: flex; align-items: center; gap: 20px; padding: 10px 0 14px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
-    .ajuste-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 6px; }
-    .ajuste-input { width: 60px; border: 1px solid var(--border); border-radius: 3px; padding: 4px 8px; font-size: 12px; font-family: inherit; color: var(--text); background: #fff; text-align: right; }
-    .ajuste-input:focus { outline: none; border-color: var(--accent); }
-    .ajuste-sep { width: 1px; height: 16px; background: var(--border); }
-
-    .total-row td { background: #f0f0f0; font-weight: 700; border-top: 2px solid var(--border); border-bottom: none; }
-  </style>
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{font-size:13px;color:var(--soft);font-weight:500;text-align:right;padding:0 0 8px 12px;border-bottom:1px solid var(--ink)}
+td{padding:10px 0 10px 12px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0;white-space:normal}
+tr.tot td{font-weight:700;border-bottom:0}
+td .bar{height:5px;background:var(--accent);border-radius:0 3px 3px 0;margin-top:5px;min-width:2px}
+tr.ab{cursor:pointer}tr.ab:hover td{background:var(--panel)}
+.exp{background:none;text-align:left;font-weight:500}
+.det td{background:var(--panel);white-space:normal;text-align:left;padding:10px 12px;color:var(--soft)}
+.det b{color:var(--ink)}
+.sx{overflow-x:auto}
+.filas{display:grid;gap:12px}
+.filas>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:14.5px}
+.filas .bar{grid-column:1/-1;height:8px;border-radius:0 4px 4px 0;min-width:2px;background:var(--accent)}
+.filas small{color:var(--soft);font-size:13px}
+.calor{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:2px;font-size:12px;color:var(--soft)}
+.calor div{height:26px;border-radius:2px}
+.calor .t{height:auto;line-height:26px}
+.calor .x{height:18px;text-align:left;white-space:nowrap}
+footer{margin-top:52px;padding-top:16px;border-top:1px solid var(--line);color:var(--soft);font-size:13.5px;max-width:none}
+footer p{max-width:86ch;margin-bottom:6px}
+@media(max-width:860px){
+  .hero{grid-template-columns:minmax(0,1fr);gap:28px}
+  .grid{grid-template-columns:minmax(0,1fr);gap:38px}
+}
+@media(max-width:620px){
+  .wrap{padding:0 16px}
+  header .wrap{height:auto;flex-wrap:wrap;gap:0 12px;padding-top:10px}
+  header img{height:16px}.act{flex:1;justify-content:flex-end}#cuando{max-width:84px}
+  nav{order:3;width:100%;height:46px}nav button,nav a{flex:1;justify-content:center;padding:0 6px}
+  .act{font-size:12.5px}
+  main.wrap{padding-top:18px}
+  .tiles{grid-template-columns:1fr 1fr}
+  .tiles>div,.tiles>div+div{padding:13px 10px 13px 0}.tiles>div:nth-child(even){padding-left:14px}
+  .tiles b{font-size:21px}
+  .opc{display:none}
+  .fil select{flex:1}
+  .fil label{flex:1 1 100%}
+  .calor .x:nth-child(4n){visibility:visible}
+  table{font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){main{transition:opacity .2s}}
+</style>
 </head>
 <body>
-
-<!-- UPLOAD -->
-<div id="upload-screen">
-  <img class="upload-logo" src="https://acdn-us.mitiendanube.com/stores/001/708/518/themes/common/logo-6368644953230226171-1778266705-631e4e0496ffdabc5f328528caf8e87e1778266705-320-0.webp" alt="Shaka">
-  <div class="sub">Tablero de Stock</div>
-  <div class="drop-zone" id="drop-zone">
-    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 12V3m0 0L8 7m4-4 4 4"/>
-    </svg>
-    <span class="drop-label">Arrastrá el export de Tienda Nube acá</span>
-    <button class="btn" onclick="document.getElementById('file-input').click()">Elegir archivo</button>
-    <span class="drop-hint">Archivo .csv de Productos → Exportar</span>
-  </div>
-  <div class="error-msg" id="error-msg"></div>
-  <input type="file" id="file-input" accept=".csv" style="display:none">
+<div id="login">
+  <img src="https://acdn-us.mitiendanube.com/stores/001/708/518/themes/common/logo-6368644953230226171-1778266705-631e4e0496ffdabc5f328528caf8e87e1778266705-320-0.webp" alt="Shaka">
+  <form id="fEntrar"><input type="password" id="clave" aria-label="Clave" placeholder="Clave" autocomplete="current-password" required><button class="btn" id="bEntrar">Entrar</button></form>
+  <div id="msg" role="status"></div>
 </div>
-
-<!-- DASHBOARD -->
-<div id="dashboard">
-  <header>
-    <div class="header-left">
-      <img class="header-logo-img" src="https://acdn-us.mitiendanube.com/stores/001/708/518/themes/common/logo-6368644953230226171-1778266705-631e4e0496ffdabc5f328528caf8e87e1778266705-320-0.webp" alt="Shaka">
-      <div class="header-divider"></div>
-      <span class="header-sub">Stock</span>
-    </div>
-    <div style="display:flex;align-items:center;gap:16px;">
-      <span class="update-date" id="update-date"></span>
-      <button class="btn-ghost" onclick="resetToUpload()">↑ Actualizar datos</button>
-    </div>
-  </header>
-
-  <div class="cards">
-    <div class="card">
-      <div class="card-label">Productos con stock</div>
-      <div class="card-value" id="c-productos">—</div>
-      <div class="card-sub" id="c-rubros">—</div>
-    </div>
-    <div class="card">
-      <div class="card-label">Unidades totales</div>
-      <div class="card-value" id="c-unidades">—</div>
-      <div class="card-sub" id="c-variantes">—</div>
-    </div>
-    <div class="card">
-      <div class="card-label">Variantes sin stock</div>
-      <div class="card-value" id="c-cero" style="color:#ef4444">—</div>
-      <div class="card-sub" id="c-bajo">—</div>
-    </div>
-    <div class="card">
-      <div class="card-label">Valor retail</div>
-      <div class="card-value" id="c-valor">—</div>
-      <div class="card-sub">precio efectivo × stock</div>
-    </div>
-  </div>
-
-  <div class="charts">
-    <div class="chart-box">
-      <div class="box-title">Valor retail por rubro</div>
-      <div style="position:relative;height:280px"><canvas id="chart-v"></canvas></div>
-    </div>
-    <div class="chart-box">
-      <div class="box-title">Unidades por rubro</div>
-      <div style="position:relative;height:280px"><canvas id="chart-u"></canvas></div>
-    </div>
-  </div>
-
-  <div class="table-box">
-    <div class="table-header">
-      <div class="box-title" style="margin-bottom:0">Detalle por rubro</div>
-      <div class="table-filters">
-        <button class="filter-btn active" onclick="setFilter('todos',this)">Todos</button>
-        <button class="filter-btn" onclick="setFilter('bajo',this)">Stock bajo (≤5)</button>
-      </div>
-    </div>
-    <div class="ajustes">
-      <span class="ajuste-label">
-        Descuento
-        <input class="ajuste-input" type="number" id="inp-desc" value="0" min="0" max="100"> %
-      </span>
-      <div class="ajuste-sep"></div>
-      <span class="ajuste-label">
-        Costo MP
-        <input class="ajuste-input" type="number" id="inp-mp" value="15" min="0" max="100"> %
-      </span>
-    </div>
-    <table>
-      <thead>
-        <tr>
-          <th>Rubro / Producto</th>
-          <th class="num">Unidades</th>
-          <th class="num">Variantes c/stock</th>
-          <th class="num">Precio</th>
-          <th class="num">Valor stock</th>
-        </tr>
-      </thead>
-      <tbody id="prod-tbody"></tbody>
-    </table>
-  </div>
+<div id="app" hidden>
+  <header><div class="wrap">
+    <img src="https://acdn-us.mitiendanube.com/stores/001/708/518/themes/common/logo-6368644953230226171-1778266705-631e4e0496ffdabc5f328528caf8e87e1778266705-320-0.webp" alt="Shaka">
+    <nav><button data-tab="inicio">Inicio</button><button data-tab="ventas">Ventas</button></nav>
+    <div class="act"><span id="cuando"></span><button id="bAct">Actualizar</button></div>
+  </div></header>
+  <div id="aviso" hidden><div class="wrap"></div></div>
+  <main class="wrap" id="main"></main>
 </div>
-
+<div id="tip" hidden></div>
 <script>
-// ── Rubro extraction from TN categories ──
-const RUBRO_RULES = [
-  { test: c => c.includes('GIFTCARD'),                      rubro: null },
-  { test: c => c.includes('HEADWEAR'),                      rubro: 'CAP' },
-  { test: c => c.includes('DENIM') && c.includes('SHORTS'), rubro: 'JORT' },
-  { test: c => c.includes('BOARDSHORTS'),                   rubro: 'JORT' },
-  { test: c => c.includes('OUTERWEAR'),                     rubro: 'WINDBREAKER' },
-  { test: c => c.includes('POLAR'),                         rubro: 'POLAR' },
-  { test: c => c.includes('DENIM'),                         rubro: 'DENIM' },
-  { test: c => c.includes('KNIT'),                          rubro: 'KNIT' },
-  { test: c => c.includes('TEES'),                          rubro: 'TEE' },
-  { test: c => c.includes('SHIRTS'),                        rubro: 'SHIRT' },
-  { test: c => c.includes('HOODIES'),                       rubro: 'HOODIE' },
-  { test: c => c.includes('JACKETS'),                       rubro: 'JACKET' },
-  { test: c => c.includes('POLOS'),                         rubro: 'POLO' },
-  { test: c => c.includes('BOXERS'),                        rubro: 'BOXER' },
-  { test: c => c.includes('SHORTS'),                        rubro: 'JORT' },
-  { test: c => c.includes('PANTS'),                         rubro: 'PANT' },
-  { test: c => c.includes('TANKS'),                         rubro: 'TOP' },
-  { test: c => c.includes('TOPS'),                          rubro: 'TOP' },
-  { test: c => c.includes('ACCESORIES'),                    rubro: 'ACCESORY' },
-  { test: c => c.includes('SOCKS'),                         rubro: 'SOCKS' },
-  { test: c => c.includes('BEANIE'),                        rubro: 'BEANIE' },
-  { test: c => c.includes('CREWNECK'),                      rubro: 'CREWNECK' },
-];
+{
+/* ================= conexión ================= */
+const API = 'https://script.google.com/macros/s/AKfycbwcHPJgvtPP3x56yJd4dYEiONYlcDbAxGggHYwmJSD8GR1WpSCfKmjMl7F1L9Ze1HHm/exec';
+const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const guardado = { get() { try { return localStorage.getItem('shaka_pase') } catch (e) { return null } }, set(v) { try { v ? localStorage.setItem('shaka_pase', v) : localStorage.removeItem('shaka_pase') } catch (e) {} } };
+let pase = guardado.get(), D = null, H = 0;
 
-function extractRubro(cat) {
-  if (!cat) return 'SIN RUBRO';
-  const up = cat.toUpperCase();
-  for (const rule of RUBRO_RULES) {
-    if (rule.test(up)) return rule.rubro; // null = filtrar
+async function api(cuerpo) {
+  let r;
+  try { r = await fetch(API, { method: 'POST', body: JSON.stringify(cuerpo) }); r = await r.json(); }
+  catch (e) { throw { codigo: 'red', error: 'No hay conexión con los datos. Probá de nuevo en un momento.' }; }
+  if (!r.ok) throw r;
+  return r;
+}
+function recibir(r) {
+  pase = r.pase; guardado.set(pase);
+  D = preparar(r.datos); H = hoy();
+  $('#cuando').textContent = r.actualizado ? 'Actualizado ' + r.actualizado.replace(/\/\d{4}/, '') : '';
+  $('#aviso').hidden = !r.aviso; $('#aviso .wrap').textContent = r.aviso || '';
+  $('#login').hidden = true; $('#app').hidden = false;
+  pintar();
+}
+function mensaje(t, mal) { $('#msg').textContent = t; $('#msg').className = mal ? 'mal' : ''; }
+async function entrar(c) {
+  $('#bEntrar').disabled = true; mensaje('Trayendo los datos…');
+  try { recibir(await api(c)); mensaje(''); $('#clave').value = ''; }
+  catch (e) { if (!e.error) throw e; if (e.codigo === 'clave') { pase = null; guardado.set(null); } mensaje(e.error, true); }
+  finally { $('#bEntrar').disabled = false; }
+}
+$('#fEntrar').onsubmit = e => { e.preventDefault(); entrar({ accion: 'entrar', clave: $('#clave').value }); };
+$('#bAct').onclick = async () => {
+  const b = $('#bAct'); b.disabled = true; b.textContent = 'Actualizando…'; $('#main').classList.add('espera');
+  try { recibir(await api({ accion: 'actualizar', pase })); }
+  catch (e) {
+    if (!e.error) throw e;
+    if (e.codigo === 'clave') { pase = null; guardado.set(null); $('#app').hidden = true; $('#login').hidden = false; mensaje(e.error, true); }
+    else { $('#aviso').hidden = false; $('#aviso .wrap').textContent = e.error; }
+  } finally { b.disabled = false; b.textContent = 'Actualizar'; $('#main').classList.remove('espera'); }
+};
+
+/* ================= fechas (días corridos desde 01/01/2020) ================= */
+const BASE = Date.UTC(2020, 0, 1), DIA = 864e5;
+const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+const dt = d => new Date(BASE + d * DIA), nd = (y, m, d) => Math.round((Date.UTC(y, m, d) - BASE) / DIA);
+const iso = d => dt(d).toISOString().slice(0, 10), deIso = s => nd(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+const hoy = () => deIso(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date()));
+const fDia = d => { const x = dt(d); return String(x.getUTCDate()).padStart(2, '0') + '/' + String(x.getUTCMonth() + 1).padStart(2, '0'); };
+const fLarga = d => fDia(d) + '/' + dt(d).getUTCFullYear();
+const semana = d => (dt(d).getUTCDay() + 6) % 7;
+const mesDe = d => dt(d).getUTCFullYear() * 12 + dt(d).getUTCMonth();
+const iniMes = m => nd(Math.floor(m / 12), m % 12, 1), finMes = m => iniMes(m + 1) - 1;
+const nMes = m => MES[m % 12] + ' ' + Math.floor(m / 12), corto = m => MES[m % 12].slice(0, 3);
+const Cap = s => s[0].toUpperCase() + s.slice(1);
+function correr(d, meses) { const m = mesDe(d) + meses; return Math.min(iniMes(m) + dt(d).getUTCDate() - 1, finMes(m)); }
+
+/* ================= números ================= */
+const nf = (n, d) => n.toLocaleString('es-AR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+const ent = n => nf(Math.round(n)), pesos = n => (n < 0 ? '−' : '') + '$ ' + ent(Math.abs(n));
+const plata = n => Math.abs(n) >= 1e6 ? (n < 0 ? '−' : '') + '$ ' + nf(Math.abs(n) / 1e6, 1) + ' M' : pesos(n);
+const pct = n => nf(n * 100, Math.abs(n) < .1 ? 1 : 0) + '%';
+function delta(a, b) {
+  if (!b) return '<span class="dl nd">sin dato</span>';
+  const v = a / b - 1; if (Math.abs(v) < .0005) return '<span class="dl nd">igual</span>';
+  return `<span class="dl ${v > 0 ? 'up' : 'down'}">${v > 0 ? '▲' : '▼'} ${Math.abs(v) >= 9.995 ? '×' + nf(a / b, 0) : pct(Math.abs(v))}</span>`;
+}
+
+/* ================= datos ================= */
+const NOMBRE = { ONLINE: 'Online', MAYORISTA: 'Mayorista', SHOWROOM: 'Showroom', EVENTO: 'Eventos', TERCEROS: 'Terceros' };
+const MARCA = [0, 1, 2, 3], TER = 4;
+const PROV = { 'cordoba': 'Córdoba', 'rio negro': 'Río Negro', 'caba': 'Capital Federal', 'no informado': 'Sin dato', '': 'Sin dato' };
+const PAGO = { 'not-provided': 'Sin informar', '': 'Sin informar', 'Pedido con 100% de descuento': 'Sin cargo (100% de descuento)' };
+function preparar(x) {
+  x.listas.provincia = x.listas.provincia.map(p => PROV[p.toLowerCase()] || p);
+  x.listas.pago = x.listas.pago.map(p => PAGO[p] || (/transferencia/i.test(p) ? 'Transferencia' : /^efectivo/i.test(p) ? 'Efectivo' : p));
+  return x;
+}
+const col = c => `var(--${D.listas.canal[c]})`, canal = c => NOMBRE[D.listas.canal[c]] || D.listas.canal[c];
+// Suma de un rango. El ticket usa solo pedidos con importe y de Tienda Nube: lo histórico manual no dice cuántos pedidos fueron.
+function sumar(a, b, cs) {
+  const s = { t: 0, u: 0, x: 0, e: 0, n: 0, cero: 0, tn: 0 }, P = D.ped, I = D.his;
+  for (let i = 0; i < P.d.length; i++) if (P.d[i] >= a && P.d[i] <= b && cs.includes(P.c[i])) {
+    s.t += P.t[i]; s.u += P.u[i]; s.x += P.x[i]; s.e += P.e[i]; s.tn += P.t[i]; if (P.t[i] > 0) s.n++; else s.cero++;
   }
-  return 'OTRO';
+  for (let i = 0; i < I.d.length; i++) if (I.d[i] >= a && I.d[i] <= b && cs.includes(I.c[i])) { s.t += I.t[i]; s.u += I.u[i]; }
+  s.ticket = s.n ? s.tn / s.n : 0;
+  return s;
 }
-
-// ── CSV parser (semicolon-delimited, quoted fields) ──
-function parseCSV(text) {
-  const rows = [];
-  const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-  for (const line of lines) {
-    if (!line.trim()) continue;
-    const fields = [];
-    let inQ = false, field = '';
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"') {
-        if (inQ && line[i+1] === '"') { field += '"'; i++; }
-        else inQ = !inQ;
-      } else if (ch === ';' && !inQ) {
-        fields.push(field.trim()); field = '';
-      } else {
-        field += ch;
-      }
-    }
-    fields.push(field.trim());
-    rows.push(fields);
+function porDia(a, b, cs) {
+  const r = new Array(b - a + 1).fill(0);
+  for (const O of [D.ped, D.his]) for (let i = 0; i < O.d.length; i++) if (O.d[i] >= a && O.d[i] <= b && cs.includes(O.c[i])) r[O.d[i] - a] += O.t[i];
+  return r;
+}
+function agrupar(a, b, cs, campo, lista) {
+  const r = new Map(), P = D.ped;
+  for (let i = 0; i < P.d.length; i++) if (P.d[i] >= a && P.d[i] <= b && cs.includes(P.c[i])) {
+    const k = lista[P[campo][i]], o = r.get(k) || r.set(k, { k, n: 0, t: 0, x: 0, e: 0 }).get(k);
+    o.t += P.t[i]; o.x += P.x[i]; o.e += P.e[i]; if (P.t[i] > 0) o.n++;
   }
-  return rows;
+  return [...r.values()].sort((p, q) => q.t - p.t);
 }
-
-// ── Number parser (TN format: 60,000.00) ──
-function parseNum(val) {
-  if (typeof val === 'number') return isFinite(val) ? val : 0;
-  if (!val || !String(val).trim()) return 0;
-  return parseFloat(String(val).replace(/,/g, '')) || 0;
-}
-
-// ── Process TN CSV rows ──
-function processTN(rows) {
-  // cols: 0=url, 1=nombre, 2=categorías, 9=precio, 10=precioPromo, 15=stock
-  const products = {};
-  let curKey = null;
-
-  for (let i = 1; i < rows.length; i++) {
-    const r = rows[i];
-    if (!r || r.length < 10) continue;
-
-    const url    = r[0] || '';
-    const nombre = r[1] || '';
-    const cat    = r[2] || '';
-
-    // First row of a product has nombre
-    if (nombre) {
-      const rubro = extractRubro(cat);
-      if (rubro === null || url === 'giftcard') { curKey = null; continue; } // skip giftcards
-      curKey = nombre;
-      if (!products[curKey]) {
-        products[curKey] = { nombre, rubro, totalStock: 0, precio: 0, variantes: 0, varCon: 0 };
-      }
-    }
-
-    if (!curKey) continue;
-
-    const stock      = parseNum(r[15]);
-    const precioBase = parseNum(r[9]);
-    const precioPromo= parseNum(r[10]);
-    const precio     = precioPromo > 0 ? precioPromo : precioBase;
-
-    products[curKey].totalStock += stock;
-    products[curKey].variantes  += 1;
-    if (stock > 0) products[curKey].varCon += 1;
-    if (precio > 0 && products[curKey].precio === 0) products[curKey].precio = precio;
+function productos(a, b, cs) {
+  const r = new Map(), L = D.lin;
+  for (let i = 0; i < L.d.length; i++) if (L.d[i] >= a && L.d[i] <= b && cs.includes(L.c[i])) {
+    const o = r.get(L.p[i]) || r.set(L.p[i], { p: L.p[i], k: D.listas.producto[L.p[i]], u: 0, n: 0, z: {} }).get(L.p[i]);
+    o.u += L.u[i]; o.n += L.n[i]; const z = D.listas.talle[L.z[i]] || 'Sin talle'; o.z[z] = (o.z[z] || 0) + L.u[i];
   }
-
-  // Filter: only products with at least one variant with stock
-  return Object.values(products).filter(p => p.totalStock > 0);
+  return [...r.values()].sort((p, q) => q.n - p.n);
 }
 
-// ── File handling ──
-const dropZone  = document.getElementById('drop-zone');
-const fileInput = document.getElementById('file-input');
-
-dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('over'); });
-dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
-dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('over'); handleFile(e.dataTransfer.files[0]); });
-fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
-
-function showError(msg) {
-  const el = document.getElementById('error-msg');
-  el.textContent = msg; el.style.display = 'block';
+/* ================= gráficos ================= */
+const tip = $('#tip');
+function verTip(ev, html) {
+  tip.innerHTML = html; tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight, x = ev.clientX, y = ev.clientY;
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, x + 14)) + 'px'; tip.style.top = (y - h - 14 < 8 ? y + 18 : y - h - 14) + 'px';
 }
-
-function resetToUpload() {
-  document.getElementById('upload-screen').style.display = 'flex';
-  document.getElementById('dashboard').style.display = 'none';
-  document.getElementById('error-msg').style.display = 'none';
-  fileInput.value = '';
+const sacarTip = () => { tip.hidden = true; };
+addEventListener('scroll', sacarTip, { passive: true });
+function escala(max) {
+  if (!max) return [0, 1];
+  const p = Math.pow(10, Math.floor(Math.log10(max / 3))), s = [1, 2, 2.5, 5, 10].map(k => k * p).find(k => max / k <= 4) || 10 * p, r = [];
+  for (let v = 0; v < max + s * .999; v += s) r.push(v);
+  return r;
 }
+const eje = v => v === 0 ? '0' : v >= 1e6 ? nf(v / 1e6, v % 1e6 ? 1 : 0) + ' M' : v >= 1e3 ? ent(v / 1e3) + ' mil' : ent(v);
+let dibujos = [];
+const ro = new ResizeObserver(() => dibujos.forEach(f => f()));
+function montar(el, f) { const g = () => { if (el.isConnected && el.clientWidth) f(el, el.clientWidth); }; dibujos.push(g); ro.observe(el); g(); }
 
-function handleFile(file) {
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      const text = e.target.result;
-      const rows = parseCSV(text);
-      if (rows.length < 2) { showError('El archivo parece estar vacío.'); return; }
-      // Validate header
-      if (!rows[0].join('').toLowerCase().includes('nombre')) {
-        showError('No parece ser un export de Tienda Nube. Revisá que sea el CSV de Productos.'); return;
-      }
-      const products = processTN(rows);
-      if (!products.length) { showError('No se encontraron productos con stock.'); return; }
-      renderDashboard(products, file.name);
-    } catch (err) {
-      showError('Error al procesar el archivo: ' + err.message);
-    }
+// Líneas: series [{nombre, color, vals}], la primera es la protagonista
+function lineas(el, W, o) {
+  const Hh = o.alto || 270, L = 48, R = 12, T = 26, B = 26, max = Math.max(1, ...o.series.flatMap(s => s.vals.filter(v => v != null)));
+  const ys = escala(max), top = ys[ys.length - 1], n = o.n, X = i => L + (W - L - R) * (n > 1 ? i / (n - 1) : 0), Y = v => Hh - B - (Hh - B - T) * v / top;
+  let s = ys.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${eje(v)}</text>`).join('');
+  const paso = Math.ceil(n / (W < 480 ? 5 : 9));
+  for (let i = 0; i < n; i += paso) s += `<text x="${X(i)}" y="${Hh - 6}" text-anchor="middle">${o.x(i)}</text>`;
+  [...o.series].reverse().forEach(q => {
+    const pts = q.vals.map((v, i) => v == null ? null : [X(i), Y(v)]).filter(Boolean); if (!pts.length) return;
+    s += `<path d="M${pts.map(p => p.map(z => z.toFixed(1)).join()).join('L')}" fill="none" stroke="${q.color}" stroke-width="${q.ancho || 2}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (q.punto) { const p = pts[pts.length - 1]; s += `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${q.color}" stroke="var(--bg)" stroke-width="2"/>`; }
+  });
+  s += `<line class="cur" y1="${T}" y2="${Hh - B}" stroke="var(--soft)" visibility="hidden"/><rect class="zona" x="${L}" y="0" width="${W - L - R}" height="${Hh}"/>`;
+  el.setAttribute('viewBox', `0 0 ${W} ${Hh}`); el.setAttribute('height', Hh); el.innerHTML = s;
+  const z = $('.zona', el), c = $('.cur', el);
+  z.onpointermove = z.onpointerdown = ev => {
+    const b = el.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round((ev.clientX - b.left - L) / (W - L - R) * (n - 1))));
+    c.setAttribute('x1', X(i)); c.setAttribute('x2', X(i)); c.setAttribute('visibility', 'visible');
+    verTip(ev, `<b>${esc(o.tit(i))}</b>` + o.series.map(q => q.vals[i] == null ? '' : `<div><span><i class="k l" style="background:${q.color}"></i>${esc(q.nombre)}</span>${plata(q.vals[i])}</div>`).join(''));
   };
-  reader.readAsText(file, 'UTF-8');
+  z.onpointerleave = () => { c.setAttribute('visibility', 'hidden'); sacarTip(); };
 }
-
-// ── Dashboard rendering ──
-let cU = null, cV = null;
-let allProducts = [], activeFilter = 'todos';
-
-function renderDashboard(products, filename) {
-  allProducts = products;
-  document.getElementById('upload-screen').style.display = 'none';
-  document.getElementById('dashboard').style.display = 'block';
-  document.getElementById('update-date').textContent = 'Datos: ' + filename;
-
-  // Aggregate by rubro
-  const rubros = {};
-  for (const p of products) {
-    const r = p.rubro;
-    if (!rubros[r]) rubros[r] = { unidades: 0, valor: 0, prods: 0 };
-    rubros[r].unidades += p.totalStock;
-    rubros[r].valor    += p.totalStock * p.precio;
-    rubros[r].prods    += 1;
-  }
-  const sorted = Object.entries(rubros).sort((a,b) => b[1].valor - a[1].valor);
-  const labels = sorted.map(e => e[0]);
-  const unids  = sorted.map(e => e[1].unidades);
-  const vals   = sorted.map(e => e[1].valor);
-
-  const totalU = unids.reduce((a,b) => a+b, 0);
-  const totalV = vals.reduce((a,b) => a+b, 0);
-
-  // Variante-level counters
-  let varSinStock = 0, varBajo = 0;
-  for (const p of products) {
-    const sinStock = p.variantes - p.varCon;
-    varSinStock += sinStock;
-    if (p.totalStock <= 5) varBajo++;
-  }
-
-  // Cards
-  document.getElementById('c-productos').textContent = products.length.toLocaleString('es-AR');
-  document.getElementById('c-rubros').textContent = `en ${sorted.length} rubros`;
-  document.getElementById('c-unidades').textContent = totalU.toLocaleString('es-AR');
-  document.getElementById('c-variantes').textContent = `variantes en stock`;
-  document.getElementById('c-cero').textContent = varSinStock.toLocaleString('es-AR');
-  document.getElementById('c-bajo').textContent = `${varBajo} productos ≤5 unidades`;
-  document.getElementById('c-valor').textContent = formatM(totalV);
-
-  // Charts
-  const baseOpts = {
-    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-    plugins: { legend: { display: false } },
-    scales: {
-      x: { grid: { color: '#eeeeee' }, ticks: { color: '#aaa', font: { size: 10 } } },
-      y: { grid: { display: false }, ticks: { color: '#555', font: { size: 11 } } }
-    }
+// Columnas apiladas: grupos [{etq, tit, partes:[[color,nombre,valor]], comp}]
+function columnas(el, W, o) {
+  const Hh = o.alto || 280, L = 48, R = 4, T = 22, B = 26, g = o.grupos, n = g.length;
+  const tot = g.map(q => q.partes.reduce((a, p) => a + Math.max(0, p[2]), 0)), max = Math.max(1, ...tot, ...g.map(q => q.comp || 0));
+  const ys = escala(max), top = ys[ys.length - 1], Y = v => Hh - B - (Hh - B - T) * v / top, sl = (W - L - R) / n, w = Math.min(24, Math.max(2, sl * .68));
+  let s = ys.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${eje(v)}</text>`).join('');
+  const paso = Math.max(1, Math.ceil(n / Math.floor((W - L) / (o.anchoEtq || 44))));
+  g.forEach((q, i) => {
+    const x = L + sl * i + (sl - w) / 2; let y0 = Hh - B; const ps = q.partes.filter(p => p[2] > 0);
+    ps.forEach((p, j) => {
+      const h = (Hh - B - T) * p[2] / top, hueco = j ? Math.min(2, h / 2) : 0, y = y0 - h, hh = h - hueco, r = j === ps.length - 1 ? Math.min(4, w / 2, hh) : 0;
+      s += `<path d="M${x},${y + hh}V${y + r}q0,${-r} ${r},${-r}H${x + w - r}q${r},0 ${r},${r}V${y + hh}Z" fill="${p[0]}"/>`; y0 = y;
+    });
+    if ((n - 1 - i) % paso === 0) s += `<text x="${x + w / 2}" y="${Hh - 6}" text-anchor="middle">${esc(q.etq)}</text>`;
+  });
+  if (g.some(q => q.comp != null)) s += `<path d="M${g.map((q, i) => q.comp == null ? null : (L + sl * (i + .5)).toFixed(1) + ',' + Y(q.comp).toFixed(1)).filter(Boolean).join('L')}" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round"/>`;
+  const im = tot.indexOf(Math.max(...tot)); if (tot[im] > 0) s += `<text class="f" x="${Math.min(W - 34, Math.max(L + 30, L + sl * (im + .5)))}" y="${Y(tot[im]) - 7}" text-anchor="middle">${plata(tot[im])}</text>`;
+  s += g.map((q, i) => `<rect class="zona" data-i="${i}" x="${L + sl * i}" y="0" width="${sl}" height="${Hh}"/>`).join('');
+  el.setAttribute('viewBox', `0 0 ${W} ${Hh}`); el.setAttribute('height', Hh); el.innerHTML = s;
+  el.onpointermove = el.onpointerdown = ev => {
+    const i = ev.target.dataset && ev.target.dataset.i; if (i == null) return sacarTip(); const q = g[i];
+    verTip(ev, `<b>${esc(q.tit)}</b>` + (q.partes.length > 1 ? `<div><span>Total</span>${plata(tot[i])}</div>` : '') + q.partes.filter(p => p[2]).map(p => `<div><span><i class="k l" style="background:${p[0]}"></i>${esc(p[1])}</span>${plata(p[2])}</div>`).join('') + (q.comp != null ? `<div><span><i class="k l" style="background:#8a8a8a"></i>${esc(q.compTit)}</span>${plata(q.comp)}</div>` : ''));
   };
+  el.onpointerleave = sacarTip;
+}
+const barras = (fs, o) => { const m = Math.max(1, ...fs.map(f => f.v)); return `<div class="filas">${fs.map(f => `<div><span>${esc(f.k)}${f.s ? ` <small>${f.s}</small>` : ''}</span><b class="num">${f.d}</b><i class="bar" style="width:${Math.max(0, f.v) / m * 100}%${f.c ? `;background:${f.c}` : ''}"></i></div>`).join('')}</div>`; };
+const leyenda = cs => `<div class="ley">${cs.map(c => `<span><i class="k" style="background:${col(c)}"></i>${canal(c)}</span>`).join('')}</div>`;
 
-  if (cU) cU.destroy();
-  if (cV) cV.destroy();
+/* ================= estado ================= */
+const E = { tab: location.hash === '#ventas' ? 'ventas' : 'inicio', mes: null, pre: 'mes', a: null, b: null, comp: 'anio', cs: [...MARCA], mas: 12, busca: '', orden: 'n', ab: null };
+$$('nav button').forEach(b => b.onclick = () => { E.tab = b.dataset.tab; history.replaceState(null, '', '#' + E.tab); scrollTo(0, 0); pintar(); });
+function pintar() {
+  dibujos = []; ro.disconnect(); sacarTip();
+  $$('nav button').forEach(b => b.dataset.tab === E.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  (E.tab === 'ventas' ? ventas : inicio)();
+}
+const PIE = `<footer><p>Los importes están en pesos de cada momento, sin ajustar por inflación. La venta es el total de cada pedido, con el envío incluido, igual que en Tienda Nube.</p><p>Hasta mayo de 2025 se suman las ventas manuales y mayoristas de la planilla de gestión. Las producciones a terceros van aparte.</p><p><a class="link" href="stock.html">Tablero de stock anterior</a></p></footer>`;
 
-  cU = new Chart(document.getElementById('chart-u'), {
-    type: 'bar',
-    data: { labels, datasets: [{ data: unids, backgroundColor: '#3993bb', borderRadius: 3, borderSkipped: false }] },
-    options: { ...baseOpts, plugins: { ...baseOpts.plugins, tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString('es-AR')} u` } } } }
+/* ================= inicio ================= */
+function inicio() {
+  const act = mesDe(H), m = E.mes == null ? act : E.mes, a = iniMes(m), fin = finMes(m), b = Math.min(fin, H), dias = fin - a + 1, van = b - a + 1, encurso = m === act;
+  const pa = iniMes(m - 1), ya = iniMes(m - 12), pb = van === dias ? finMes(m - 1) : Math.min(pa + van - 1, finMes(m - 1)), yb = van === dias ? finMes(m - 12) : Math.min(ya + van - 1, finMes(m - 12));
+  const S = sumar(a, b, MARCA), Sp = sumar(pa, pb, MARCA), Sy = sumar(ya, yb, MARCA), T = sumar(a, b, [TER]);
+  const on = sumar(a, b, [0]), onp = sumar(pa, pb, [0]);
+  const hd = encurso ? H : b, dh = sumar(hd, hd, MARCA), dy = sumar(hd - 1, hd - 1, MARCA), sem = sumar(hd - 6, hd, MARCA), semP = sumar(hd - 13, hd - 7, MARCA);
+  const mp = nMes(m - 1), my = nMes(m - 12), parcial = van < dias;
+  $('#main').innerHTML = `
+  <div class="mes"><button id="mA" aria-label="Mes anterior">‹</button><h1>${Cap(nMes(m))}</h1><button id="mS" aria-label="Mes siguiente" ${encurso ? 'disabled' : ''}>›</button></div>
+  <div class="hero">
+    <div><div class="big num">${plata(S.t)}</div>
+      <div class="sub">Venta de la marca${parcial ? `, ${van} de ${dias} días` : ''}${T.t ? `. Aparte, ${plata(T.t)} de producción a terceros` : ''}</div>
+      <div class="deltas">
+        <div><span>Contra ${parcial ? 'los mismos días de ' : ''}${mp}</span>${delta(S.t, Sp.t)}</div>
+        <div><span>Contra ${parcial ? 'los mismos días de ' : ''}${my}</span>${delta(S.t, Sy.t)}</div>
+        ${parcial && van > 2 ? `<div><span>A este ritmo el mes cierra en</span><b class="num">${plata(S.t / van * dias)}</b></div>` : ''}
+      </div></div>
+    <div><h2>Venta acumulada día por día</h2><div class="ley" style="margin-top:8px"><span><i class="k l" style="background:var(--accent)"></i>${Cap(nMes(m))}</span><span><i class="k l" style="background:#8a8a8a"></i>${Cap(mp)}</span><span><i class="k l" style="background:#cfcfcf"></i>${Cap(my)}</span></div><svg id="gAcum" role="img" aria-label="Venta acumulada del mes contra el mes anterior y el año anterior"></svg></div>
+  </div>
+  <div class="tiles num">
+    <div><span>${encurso ? 'Hoy' : 'Último día'}</span><b>${plata(dh.t)}</b><small>${ent(dh.n)} pedidos</small></div>
+    <div><span>${encurso ? 'Ayer' : 'Día anterior'}</span><b>${plata(dy.t)}</b><small>${ent(dy.n)} pedidos</small></div>
+    <div><span>Últimos 7 días</span><b>${plata(sem.t)}</b><small>${delta(sem.t, semP.t)} contra los 7 previos</small></div>
+    <div><span>Pedidos online</span><b>${ent(on.n)}</b><small>${delta(on.n, onp.n)} contra ${corto(m - 1)}</small></div>
+    <div><span>Ticket online</span><b>${pesos(on.ticket)}</b><small>${delta(on.ticket, onp.ticket)} contra ${corto(m - 1)}</small></div>
+  </div>
+  <div class="grid">
+    <section><div class="cab"><h2>De dónde vino la venta</h2></div>${barras([...MARCA, TER].map(c => { const v = sumar(a, b, [c]).t, p = sumar(pa, pb, [c]).t; return { k: canal(c), v, c: col(c), d: plata(v), s: v || p ? delta(v, p) + ' contra ' + corto(m - 1) : '' }; }).filter((f, i) => f.v || i < 2))}</section>
+    <section><div class="cab"><h2>Lo más vendido del mes</h2><button class="link" id="irP">Ver todos</button></div>${barras(productos(a, b, MARCA).slice(0, 6).map(p => ({ k: p.k, v: p.n, d: plata(p.n), s: ent(p.u) + ' u.' }))) || ''}</section>
+    <section class="full"><div class="cab"><h2>Últimos 13 meses por canal</h2></div>${leyenda([...MARCA, TER])}<svg id="gMes" role="img" aria-label="Venta mensual por canal"></svg><div class="sx" id="tMes" hidden></div><button class="link" id="bT">Ver los números</button></section>
+  </div>${PIE}`;
+  $('#mA').onclick = () => { E.mes = m - 1; pintar(); }; $('#mA').disabled = m <= mesDe(nd(2020, 11, 1));
+  $('#mS').onclick = () => { E.mes = m + 1 >= act ? null : m + 1; pintar(); };
+  $('#irP').onclick = () => { E.tab = 'ventas'; E.pre = 'otro'; E.a = a; E.b = b; E.cs = [...MARCA]; history.replaceState(null, '', '#ventas'); pintar(); $('#prod').scrollIntoView(); };
+  const ac = (i, f, tope) => { let s = 0; return porDia(i, f, MARCA).map((v, k) => (s += v, i + k > tope ? null : s)); };
+  const n = Math.max(dias, finMes(m - 1) - pa + 1, finMes(m - 12) - ya + 1);
+  montar($('#gAcum'), (el, W) => lineas(el, W, { n, x: i => i + 1, tit: i => 'Día ' + (i + 1), series: [{ nombre: Cap(nMes(m)), color: 'var(--accent)', ancho: 3, punto: 1, vals: ac(a, fin, b) }, { nombre: Cap(mp), color: '#8a8a8a', vals: ac(pa, finMes(m - 1), 1e9) }, { nombre: Cap(my), color: '#cfcfcf', vals: ac(ya, finMes(m - 12), 1e9) }] }));
+  const gm = []; for (let k = m - 12; k <= m; k++) gm.push({ k, etq: corto(k), tit: Cap(nMes(k)), partes: [...MARCA, TER].map(c => [col(c), canal(c), sumar(iniMes(k), Math.min(finMes(k), H), [c]).t]) });
+  montar($('#gMes'), (el, W) => columnas(el, W, { grupos: gm, anchoEtq: 34 }));
+  $('#tMes').innerHTML = `<table><thead><tr><th>Mes</th>${[...MARCA, TER].map(c => `<th>${canal(c)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${gm.slice().reverse().map(g => `<tr><td>${g.tit}</td>${g.partes.map(p => `<td>${p[2] ? ent(p[2]) : '–'}</td>`).join('')}<td><b>${ent(g.partes.reduce((x, p) => x + p[2], 0))}</b></td></tr>`).join('')}</tbody></table>`;
+  $('#bT').onclick = e => { const t = $('#tMes'); t.hidden = !t.hidden; e.target.textContent = t.hidden ? 'Ver los números' : 'Ocultar los números'; };
+}
+
+/* ================= ventas ================= */
+const PRE = { hoy: 'Hoy', ayer: 'Ayer', d7: 'Últimos 7 días', d30: 'Últimos 30 días', mes: 'Este mes', mesp: 'Mes pasado', d90: 'Últimos 90 días', anio: 'Este año', aniop: 'Año pasado', todo: 'Toda la historia', otro: 'Elegir fechas' };
+function rango() {
+  const m = mesDe(H), y = dt(H).getUTCFullYear();
+  return { hoy: [H, H], ayer: [H - 1, H - 1], d7: [H - 6, H], d30: [H - 29, H], mes: [iniMes(m), H], mesp: [iniMes(m - 1), finMes(m - 1)], d90: [H - 89, H], anio: [nd(y, 0, 1), H], aniop: [nd(y - 1, 0, 1), nd(y - 1, 11, 31)], todo: [nd(2020, 11, 1), H], otro: [E.a, E.b] }[E.pre];
+}
+function comparar(a, b) {
+  if (E.comp === 'no' || E.pre === 'todo') return null;
+  const finM = b === finMes(mesDe(b)), inM = a === iniMes(mesDe(a)), meses = mesDe(b) - mesDe(a) + 1;
+  const mover = k => [correr(a, k), finM && inM ? finMes(mesDe(b) + k) : correr(b, k)];
+  if (E.comp === 'anio') return mover(-12);
+  return inM && (finM || meses === 1) ? mover(-meses) : [a - (b - a + 1), a - 1];
+}
+function ventas() {
+  const [a, b] = rango(), C = comparar(a, b), cs = E.cs, S = sumar(a, b, cs), Sc = C && sumar(C[0], C[1], cs), cd = (x, y) => C ? delta(x, y) : '';
+  const tc = E.comp === 'anio' ? 'un año antes' : 'el período anterior', dto = s => s.tn - s.e + s.x ? s.x / (s.tn - s.e + s.x) : 0;
+  $('#main').innerHTML = `
+  <div class="fil">
+    <select id="fPre" aria-label="Período">${Object.entries(PRE).map(([k, v]) => `<option value="${k}" ${k === E.pre ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    ${E.pre === 'otro' ? `<label>Desde <input type="date" id="fA" value="${iso(a)}" max="${iso(H)}"></label><label>Hasta <input type="date" id="fB" value="${iso(b)}" max="${iso(H)}"></label>` : ''}
+    <label>Comparar con <select id="fC"><option value="anio">un año antes</option><option value="prev">el período anterior</option><option value="no">nada</option></select></label>
+    <div class="chips" role="group" aria-label="Canales">${[...MARCA, TER].map(c => `<button data-c="${c}" aria-pressed="${cs.includes(c)}"><i class="k" style="background:${col(c)}"></i>${canal(c)}</button>`).join('')}</div>
+  </div>
+  <p class="sub" style="margin-top:12px">Del ${fLarga(a)} al ${fLarga(b)}${C ? `, contra el ${fLarga(C[0])} al ${fLarga(C[1])}` : ''}</p>
+  <div class="tiles num" style="margin-top:18px">
+    <div><span>Venta</span><b>${plata(S.t)}</b><small>${cd(S.t, Sc && Sc.t)}</small></div>
+    <div><span>Pedidos</span><b>${ent(S.n)}</b><small>${cd(S.n, Sc && Sc.n)}${S.cero ? ` ${ent(S.cero)} más sin cargo` : ''}</small></div>
+    <div><span>Ticket promedio</span><b>${pesos(S.ticket)}</b><small>${cd(S.ticket, Sc && Sc.ticket)}</small></div>
+    <div><span>Unidades</span><b>${ent(S.u)}</b><small>${cd(S.u, Sc && Sc.u)}</small></div>
+    <div><span>Descuento sobre lista</span><b>${pct(dto(S))}</b><small>${C && Sc.tn ? 'Antes ' + pct(dto(Sc)) : ''}</small></div>
+    <div><span>Envío cobrado</span><b>${plata(S.e)}</b><small>${cd(S.e, Sc && Sc.e)}</small></div>
+  </div>
+  <div class="grid">
+    <section class="full"><div class="cab"><h2 id="tEv"></h2></div><div class="ley">${cs.map(c => `<span><i class="k" style="background:${col(c)}"></i>${canal(c)}</span>`).join('')}${C ? `<span><i class="k l" style="background:#8a8a8a"></i>Total ${tc}</span>` : ''}</div><svg id="gEv" role="img" aria-label="Evolución de la venta"></svg><div class="sx" id="tE" hidden></div><button class="link" id="bT">Ver los números</button></section>
+    <section class="full"><div class="cab"><h2>Por canal</h2></div><div class="sx" id="tCan"></div></section>
+    <section class="full" id="prod"><div class="cab"><div><h2>Productos</h2><p class="sub">Venta neta de descuentos, sin envío. Tocá un producto para ver los talles.</p></div><div class="fil"><input class="busca" id="fQ" type="search" placeholder="Buscar producto" aria-label="Buscar producto"><select id="fO" aria-label="Ordenar"><option value="n">Por venta</option><option value="u">Por unidades</option></select></div></div><div class="sx" id="tPro"></div></section>
+    <section><div class="cab"><h2>Talles</h2></div><div id="bTal"></div></section>
+    <section><div class="cab"><h2>Provincias, venta online</h2></div><div id="bPro"></div></section>
+    <section class="full"><div class="cab"><div><h2>Cuándo compran online</h2><p class="sub">Pedidos por día y hora. Más oscuro es más pedidos.</p></div></div><div class="calor" id="calor"></div></section>
+    <section><div class="cab"><h2>Medios de pago</h2></div><div id="bPag"></div></section>
+    <section><div class="cab"><h2>Cupones</h2></div><div id="bCup"></div></section>
+  </div>${PIE}`;
+  $('#fC').value = E.comp; $('#fO').value = E.orden; $('#fQ').value = E.busca;
+  $('#fPre').onchange = e => { if (e.target.value === 'otro') { E.a = a; E.b = b; } E.pre = e.target.value; E.mas = 12; pintar(); };
+  $('#fC').onchange = e => { E.comp = e.target.value; pintar(); };
+  if (E.pre === 'otro') { const f = () => { const x = $('#fA').value, y = $('#fB').value; if (!x || !y || +x.slice(0, 4) < 2020) return; [E.a, E.b] = [deIso(x), Math.min(H, deIso(y))].sort((p, q) => p - q); pintar(); }; $('#fA').onchange = f; $('#fB').onchange = f; }
+  $$('.chips button').forEach(x => x.onclick = () => { const c = +x.dataset.c, s = cs.includes(c) ? cs.filter(z => z !== c) : [...cs, c].sort(); if (s.length) { E.cs = s; const y = scrollY; pintar(); scrollTo(0, y); } });
+
+  // evolución: por día, semana o mes según el largo del período
+  const largo = b - a + 1, modo = largo <= 45 ? 'día' : largo <= 200 ? 'semana' : 'mes', cortes = [];
+  if (modo === 'mes') for (let m = mesDe(a); m <= mesDe(b); m++) cortes.push([Math.max(a, iniMes(m)), Math.min(b, finMes(m)), largo > 730 ? corto(m) + ' ' + String(Math.floor(m / 12)).slice(2) : corto(m), Cap(nMes(m))]);
+  else { const p = modo === 'día' ? 1 : 7; for (let d = a; d <= b; d += p) { const f = Math.min(b, d + p - 1); cortes.push([d, f, fDia(d), p === 1 ? Cap(DS[semana(d)]) + ' ' + fLarga(d) : 'Del ' + fDia(d) + ' al ' + fDia(f)]); } }
+  const serie = cs.map(c => porDia(a, b, [c])), sc = C && porDia(C[0], C[1], cs), suma = (v, i, f) => { let s = 0; for (let k = i; k <= f && k < v.length; k++) s += v[k]; return s; };
+  const gs = cortes.map(([i, f, etq, tit]) => {
+    let comp = null;
+    if (C) { if (modo === 'mes') { const k = mesDe(a) - mesDe(C[0]), mm = mesDe(i) - k; comp = suma(sc, Math.max(C[0], iniMes(mm)) - C[0], Math.min(C[1], finMes(mm)) - C[0]); } else comp = suma(sc, i - a, f - a); }
+    return { etq, tit, partes: cs.map((c, j) => [col(c), canal(c), suma(serie[j], i - a, f - a)]), comp, compTit: E.comp === 'anio' ? 'Un año antes' : 'Período anterior' };
   });
+  $('#tEv').textContent = 'Venta por ' + modo;
+  montar($('#gEv'), (el, W) => columnas(el, W, { grupos: gs, anchoEtq: largo > 730 ? 54 : 46 }));
+  $('#tE').innerHTML = `<table><thead><tr><th>${Cap(modo)}</th>${cs.map(c => `<th>${canal(c)}</th>`).join('')}<th>Total</th>${C ? '<th>Antes</th>' : ''}</tr></thead><tbody>${gs.slice().reverse().map(g => `<tr><td>${g.tit}</td>${g.partes.map(p => `<td>${p[2] ? ent(p[2]) : '–'}</td>`).join('')}<td><b>${ent(g.partes.reduce((x, p) => x + p[2], 0))}</b></td>${C ? `<td>${ent(g.comp)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+  $('#bT').onclick = e => { const t = $('#tE'); t.hidden = !t.hidden; e.target.textContent = t.hidden ? 'Ver los números' : 'Ocultar los números'; };
 
-  cV = new Chart(document.getElementById('chart-v'), {
-    type: 'bar',
-    data: { labels, datasets: [{ data: vals, backgroundColor: 'rgba(57,147,187,.25)', borderColor: '#3993bb', borderWidth: 1.5, borderRadius: 3, borderSkipped: false }] },
-    options: {
-      ...baseOpts,
-      plugins: { ...baseOpts.plugins, tooltip: { callbacks: { label: ctx => ` $${Math.round(ctx.raw).toLocaleString('es-AR')}` } } },
-      scales: { ...baseOpts.scales, x: { ...baseOpts.scales.x, ticks: { color: '#aaa', font: { size: 10 }, callback: v => v >= 1e6 ? '$'+(v/1e6).toFixed(1)+'M' : v >= 1e3 ? '$'+(v/1e3).toFixed(0)+'K' : '$'+v } } }
-    }
-  });
+  // canales
+  const fc = cs.map(c => ({ c, s: sumar(a, b, [c]), p: C && sumar(C[0], C[1], [c]) })).filter(f => f.s.t || f.s.u || (f.p && f.p.t));
+  const fila = (n, s, p, k) => `<tr class="${k || ''}"><td>${n}</td><td>${ent(s.t)}</td>${C ? `<td>${delta(s.t, p.t)}</td>` : ''}<td class="opc">${S.t ? pct(s.t / S.t) : '–'}</td><td class="opc">${s.n ? ent(s.n) : '–'}</td><td>${s.n ? ent(s.ticket) : '–'}</td><td class="opc">${ent(s.u)}</td></tr>`;
+  $('#tCan').innerHTML = `<table><thead><tr><th>Canal</th><th>Venta</th>${C ? '<th>Cambio</th>' : ''}<th class="opc">Parte</th><th class="opc">Pedidos</th><th>Ticket</th><th class="opc">Unidades</th></tr></thead><tbody>${fc.map(f => fila(`<i class="k" style="background:${col(f.c)};margin-right:8px"></i>${canal(f.c)}`, f.s, f.p)).join('')}${fc.length > 1 ? fila('Total', S, Sc, 'tot') : ''}</tbody></table>`;
 
-  setFilter('todos', document.querySelector('.filter-btn.active'));
-}
-
-function getMultiplier() {
-  const desc = parseFloat(document.getElementById('inp-desc').value) || 0;
-  const mp   = parseFloat(document.getElementById('inp-mp').value)  || 0;
-  return (1 - desc / 100) * (1 - mp / 100);
-}
-
-function adjValor(precio, stock) {
-  return Math.round(precio * stock * getMultiplier());
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('inp-desc').addEventListener('input', renderTable);
-  document.getElementById('inp-mp').addEventListener('input', renderTable);
-});
-
-function setFilter(mode, btn) {
-  activeFilter = mode;
-  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  renderTable();
-}
-
-function toggleGroup(id, chevron) {
-  const rows = document.querySelectorAll(`[data-group="${id}"]`);
-  const isOpen = chevron.classList.contains('open');
-  rows.forEach(r => r.style.display = isOpen ? 'none' : '');
-  chevron.classList.toggle('open', !isOpen);
-}
-
-function renderTable() {
-  const tbody = document.getElementById('prod-tbody');
-  tbody.innerHTML = '';
-
-  // Group products by rubro
-  const groups = {};
-  for (const p of allProducts) {
-    if (activeFilter === 'bajo' && p.totalStock > 5) continue;
-    if (!groups[p.rubro]) groups[p.rubro] = [];
-    groups[p.rubro].push(p);
+  // productos
+  const ps = productos(a, b, cs), pc = C ? new Map(productos(C[0], C[1], cs).map(p => [p.p, p])) : new Map(), tn = ps.reduce((x, p) => x + p.n, 0);
+  const tallesDe = z => Object.entries(z).sort((x, y) => y[1] - x[1]);
+  function tabla() {
+    const q = E.busca.trim().toLowerCase(), l = ps.filter(p => !q || p.k.toLowerCase().includes(q)).sort((x, y) => y[E.orden] - x[E.orden]), v = l.slice(0, E.mas), m = Math.max(1, ...v.map(p => p[E.orden]));
+    $('#tPro').innerHTML = v.length ? `<table><thead><tr><th>Producto</th><th>Unidades</th><th>Venta neta</th><th class="opc">Precio promedio</th><th class="opc">Parte</th>${C ? `<th class="opc">Unidades antes</th>` : ''}</tr></thead><tbody>${v.map(p => `<tr class="ab" data-p="${p.p}"><td><button class="exp" aria-expanded="${E.ab === p.p}">${esc(p.k)}</button><div class="bar" style="width:${Math.max(0, p[E.orden]) / m * 100}%"></div></td><td>${ent(p.u)}</td><td>${ent(p.n)}</td><td class="opc">${p.u ? ent(p.n / p.u) : '–'}</td><td class="opc">${tn ? pct(p.n / tn) : '–'}</td>${C ? `<td class="opc">${pc.has(p.p) ? ent(pc.get(p.p).u) : '–'}</td>` : ''}</tr>${E.ab === p.p ? `<tr class="det"><td colspan="6">${tallesDe(p.z).map(([t, u]) => `<b>${esc(t)}</b> ${ent(u)}`).join(' &nbsp;·&nbsp; ')}</td></tr>` : ''}`).join('')}</tbody></table>${l.length > v.length ? `<button class="link" id="mas">Ver más (quedan ${l.length - v.length})</button>` : ''}` : `<p class="vacio">${q ? 'Ningún producto coincide con la búsqueda.' : 'No hay productos vendidos en este período.'}</p>`;
+    $$('#tPro .ab').forEach(r => r.onclick = () => { E.ab = E.ab === +r.dataset.p ? null : +r.dataset.p; tabla(); });
+    if ($('#mas')) $('#mas').onclick = () => { E.mas += 25; tabla(); };
   }
+  tabla();
+  $('#fQ').oninput = e => { E.busca = e.target.value; E.mas = 12; tabla(); };
+  $('#fO').onchange = e => { E.orden = e.target.value; tabla(); };
 
-  // Sort groups by total valor desc
-  const sortedGroups = Object.entries(groups).sort((a, b) => {
-    const vA = a[1].reduce((s, p) => s + p.totalStock * p.precio, 0);
-    const vB = b[1].reduce((s, p) => s + p.totalStock * p.precio, 0);
-    return vB - vA;
-  });
-
-  if (!sortedGroups.length) {
-    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No hay productos con ese filtro.</td></tr>';
-    return;
-  }
-
-  let grandU = 0, grandV = 0;
-
-  for (const [rubro, prods] of sortedGroups) {
-    const gid    = 'g-' + rubro.replace(/[^a-z0-9]/gi, '_');
-    const totalU = prods.reduce((s, p) => s + p.totalStock, 0);
-    const totalV = prods.reduce((s, p) => s + adjValor(p.precio, p.totalStock), 0);
-    grandU += totalU;
-    grandV += totalV;
-
-    const htr = document.createElement('tr');
-    htr.className = 'rubro-row';
-    htr.innerHTML = `
-      <td>
-        <div class="rubro-row-inner">
-          <span class="chevron" id="chev-${gid}">▶</span>
-          <span class="tag">${escapeHtml(rubro)}</span>
-          <span style="color:var(--muted);font-size:11px">${prods.length} producto${prods.length > 1 ? 's' : ''}</span>
-        </div>
-      </td>
-      <td class="num" style="font-weight:700">${totalU.toLocaleString('es-AR')}</td>
-      <td class="num"></td>
-      <td class="num"></td>
-      <td class="num" style="font-weight:700">$${totalV.toLocaleString('es-AR')}</td>
-    `;
-    htr.addEventListener('click', () => toggleGroup(gid, document.getElementById('chev-' + gid)));
-    tbody.appendChild(htr);
-
-    const sorted = [...prods].sort((a, b) => adjValor(b.precio, b.totalStock) - adjValor(a.precio, a.totalStock));
-    for (const p of sorted) {
-      const valor = adjValor(p.precio, p.totalStock);
-      const stockBadge = p.totalStock <= 5
-        ? `<span class="badge-bajo">${p.totalStock}</span>`
-        : p.totalStock.toLocaleString('es-AR');
-      const ptr = document.createElement('tr');
-      ptr.className = 'product-row';
-      ptr.setAttribute('data-group', gid);
-      ptr.style.display = 'none';
-      ptr.innerHTML = `
-        <td style="padding-left:32px;font-size:12px">${escapeHtml(p.nombre)}</td>
-        <td class="num">${stockBadge}</td>
-        <td class="num" style="color:var(--muted);font-size:12px">${p.varCon}/${p.variantes}</td>
-        <td class="num" style="font-size:12px">$${Math.round(p.precio).toLocaleString('es-AR')}</td>
-        <td class="num" style="font-size:12px">${valor > 0 ? '$'+valor.toLocaleString('es-AR') : '—'}</td>
-      `;
-      tbody.appendChild(ptr);
-    }
-  }
-
-  // Total row
-  const ttr = document.createElement('tr');
-  ttr.className = 'total-row';
-  ttr.innerHTML = `
-    <td>TOTAL</td>
-    <td class="num">${grandU.toLocaleString('es-AR')}</td>
-    <td class="num"></td>
-    <td class="num"></td>
-    <td class="num">$${grandV.toLocaleString('es-AR')}</td>
-  `;
-  tbody.appendChild(ttr);
+  // resto
+  const nada = '<p class="vacio">No hay datos en este período.</p>', z = {}; let zt = 0;
+  ps.forEach(p => tallesDe(p.z).forEach(([t, u]) => { if (/^(XXS|XS|S|M|L|XL|XXL|XXXL|3[4-9]|4[0-9])$/i.test(t)) { t = t.toUpperCase(); z[t] = (z[t] || 0) + u; zt += u; } }));
+  const orden = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'], ft = Object.entries(z).filter(x => x[1] > 0 && x[1] / zt > .003).sort((p, q) => (orden.indexOf(p[0]) + 1 || +p[0]) - (orden.indexOf(q[0]) + 1 || +q[0]));
+  $('#bTal').innerHTML = ft.length ? barras(ft.map(([k, v]) => ({ k, v, d: ent(v) + ' u.', s: pct(v / zt) }))) : nada;
+  const top = (l, n, f) => { const r = l.slice(0, n), o = l.slice(n); if (o.length) r.push(o.reduce((x, y) => ({ k: x.k, n: x.n + y.n, t: x.t + y.t, x: x.x + y.x, e: x.e + y.e }), { k: 'Otros', n: 0, t: 0, x: 0, e: 0 })); return r.length ? barras(r.map(f)) : nada; };
+  const ped = n => ent(n) + (n === 1 ? ' pedido' : ' pedidos');
+  $('#bPro').innerHTML = top(agrupar(a, b, cs.filter(c => c === 0), 'v', D.listas.provincia).filter(p => p.t), 8, p => ({ k: p.k, v: p.t, d: plata(p.t), s: ped(p.n) }));
+  $('#bPag').innerHTML = top(agrupar(a, b, cs, 'm', D.listas.pago).filter(p => p.t), 6, p => ({ k: p.k, v: p.t, d: plata(p.t), s: ped(p.n) }));
+  $('#bCup').innerHTML = top(agrupar(a, b, cs, 'q', D.listas.cupon).filter(p => p.k && p.t), 8, p => ({ k: p.k === 'Cupones personales' ? 'De un solo uso' : p.k, v: p.t, d: plata(p.t), s: ped(p.n) + ', ' + pct(p.x / Math.max(1, p.t - p.e + p.x)) + ' de descuento' }));
+  const cal = Array.from({ length: 7 }, () => new Array(24).fill(0)), P = D.ped; let mx = 0;
+  if (cs.includes(0)) for (let i = 0; i < P.d.length; i++) if (P.c[i] === 0 && P.t[i] > 0 && P.d[i] >= a && P.d[i] <= b) mx = Math.max(mx, ++cal[semana(P.d[i])][P.h[i]]);
+  $('#calor').innerHTML = mx ? cal.map((f, d) => `<div class="t">${Cap(DS[d])}</div>` + f.map((v, h) => `<div data-t="${Cap(DS[d])} ${h} h|${ped(v)}" style="background:${v ? `color-mix(in srgb,#0f5674 ${Math.round(8 + 92 * v / mx)}%,#f1f7fa)` : '#f4f4f4'}"></div>`).join('')).join('') + '<div class="x"></div>' + Array.from({ length: 24 }, (_, h) => `<div class="x">${h % 4 ? '' : h + ' h'}</div>`).join('') : '';
+  if (!mx) $('#calor').outerHTML = nada;
+  else { $('#calor').onpointermove = $('#calor').onpointerdown = ev => { const t = ev.target.dataset.t; if (!t) return sacarTip(); const [p, q] = t.split('|'); verTip(ev, `<b>${q}</b><div><span>${p}</span></div>`); }; $('#calor').onpointerleave = sacarTip; }
 }
 
-function formatM(n) {
-  if (n >= 1e9) return '$'+(n/1e9).toFixed(1)+'B';
-  if (n >= 1e6) return '$'+(n/1e6).toFixed(1)+'M';
-  return '$'+Math.round(n).toLocaleString('es-AR');
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+if (pase) entrar({ accion: 'datos', pase }); else if (!matchMedia('(pointer:coarse)').matches) $('#clave').focus();
 }
 </script>
 </body>

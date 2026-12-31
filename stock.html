@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shaka · Tablero de Stock</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    @font-face { font-family: 'HN'; src: url('//d2az8otjr0j19j.cloudfront.net/templates/001/708/518/twig/static/fonts/HelveticaNeue-Roman.woff2') format('woff2'); font-weight: 400; }
+    @font-face { font-family: 'HN'; src: url('//d2az8otjr0j19j.cloudfront.net/templates/001/708/518/twig/static/fonts/HelveticaNeue-Medium.woff2') format('woff2'); font-weight: 500; }
+    @font-face { font-family: 'HN'; src: url('//d2az8otjr0j19j.cloudfront.net/templates/001/708/518/twig/static/fonts/HelveticaNeue-Bold.woff2') format('woff2'); font-weight: 700; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #ffffff;
+      --surface: #f8f8f8;
+      --border: #e7e7e7;
+      --text: #0a0a0a;
+      --muted: #888888;
+      --accent: #3993bb;
+      --accent-dim: rgba(57,147,187,.1);
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'HN', 'Helvetica Neue', Helvetica, Arial, sans-serif; min-height: 100vh; }
+
+    /* Upload */
+    #upload-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; gap: 16px; }
+    .upload-logo { height: 36px; object-fit: contain; }
+    .sub { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+    .drop-zone {
+      width: 400px; height: 180px;
+      border: 1.5px dashed var(--border); border-radius: 4px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      cursor: pointer; transition: border-color .2s, background .2s; margin-top: 8px;
+    }
+    .drop-zone:hover, .drop-zone.over { border-color: var(--accent); background: var(--accent-dim); }
+    .drop-label { font-size: 13px; color: var(--muted); }
+    .drop-hint  { font-size: 11px; color: #bbb; }
+    .btn { background: var(--accent); color: #fff; border: none; padding: 10px 22px; border-radius: 3px; font-size: 12px; font-weight: 500; font-family: inherit; letter-spacing: .5px; cursor: pointer; transition: opacity .15s; }
+    .btn:hover { opacity: .85; }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 7px 16px; border-radius: 3px; font-size: 11px; font-family: inherit; cursor: pointer; transition: border-color .15s, color .15s; }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .error-msg { color: #c0392b; font-size: 12px; display: none; max-width: 400px; text-align: center; }
+
+    /* Dashboard */
+    #dashboard { display: none; padding: 24px 32px; max-width: 1280px; margin: 0 auto; }
+
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+    .header-left { display: flex; align-items: center; gap: 16px; }
+    .header-logo-img { height: 28px; object-fit: contain; }
+    .header-divider { width: 1px; height: 20px; background: var(--border); }
+    .header-sub { font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+    .update-date { font-size: 11px; color: var(--muted); }
+
+    .cards { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 16px 20px; }
+    .card-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 8px; }
+    .card-value { font-size: 24px; font-weight: 700; line-height: 1; }
+    .card-sub { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .chart-box { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 20px 24px; }
+    .box-title { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 16px; }
+
+    .table-box { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 20px 24px; }
+    .table-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+    .table-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 4px 12px; border-radius: 3px; font-size: 11px; font-family: inherit; cursor: pointer; transition: all .15s; }
+    .filter-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+    .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); border-bottom: 1px solid var(--border); padding: 7px 10px; font-weight: 500; }
+    td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .tag { display: inline-block; background: var(--accent-dim); color: var(--accent); border-radius: 2px; padding: 2px 7px; font-size: 10px; font-weight: 500; letter-spacing: .5px; }
+    .badge-bajo { background: rgba(220,143,56,.12); color: #b86e00; border-radius: 2px; padding: 2px 8px; font-size: 11px; font-weight: 500; }
+    .empty-state { text-align: center; padding: 40px; color: var(--muted); font-size: 12px; }
+
+    .rubro-row { cursor: pointer; }
+    .rubro-row td { background: #f0f0f0; border-bottom: 1px solid var(--border); }
+    .rubro-row:hover td { background: #eaeaea; }
+    .rubro-row-inner { display: flex; align-items: center; gap: 10px; }
+    .chevron { font-size: 9px; color: var(--muted); transition: transform .2s; display: inline-block; width: 12px; }
+    .chevron.open { transform: rotate(90deg); color: var(--accent); }
+    .product-row td { background: #fff; }
+    .product-row:hover td { background: #fafafa; }
+
+    .ajustes { display: flex; align-items: center; gap: 20px; padding: 10px 0 14px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .ajuste-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 6px; }
+    .ajuste-input { width: 60px; border: 1px solid var(--border); border-radius: 3px; padding: 4px 8px; font-size: 12px; font-family: inherit; color: var(--text); background: #fff; text-align: right; }
+    .ajuste-input:focus { outline: none; border-color: var(--accent); }
+    .ajuste-sep { width: 1px; height: 16px; background: var(--border); }
+
+    .total-row td { background: #f0f0f0; font-weight: 700; border-top: 2px solid var(--border); border-bottom: none; }
+  </style>
+</head>
+<body>
+
+<!-- UPLOAD -->
+<div id="upload-screen">
+  <img class="upload-logo" src="https://acdn-us.mitiendanube.com/stores/001/708/518/themes/common/logo-6368644953230226171-1778266705-631e4e0496ffdabc5f328528caf8e87e1778266705-320-0.webp" alt="Shaka">
+  <div class="sub">Tablero de Stock</div>
+  <div class="drop-zone" id="drop-zone">
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 12V3m0 0L8 7m4-4 4 4"/>
+    </svg>
+    <span class="drop-label">Arrastrá el export de Tienda Nube acá</span>
+    <button class="btn" onclick="document.getElementById('file-input').click()">Elegir archivo</button>
+    <span class="drop-hint">Archivo .csv de Productos → Exportar</span>
+  </div>
+  <div class="error-msg" id="error-msg"></div>
+  <input type="file" id="file-input" accept=".csv" style="display:none">
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <header>
+    <div class="header-left">
+      <img class="header-logo-img" src="https://acdn-us.mitiendanube.com/stores/001/708/518/themes/common/logo-6368644953230226171-1778266705-631e4e0496ffdabc5f328528caf8e87e1778266705-320-0.webp" alt="Shaka">
+      <div class="header-divider"></div>
+      <span class="header-sub">Stock</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;">
+      <span class="update-date" id="update-date"></span>
+      <button class="btn-ghost" onclick="resetToUpload()">↑ Actualizar datos</button>
+    </div>
+  </header>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-label">Productos con stock</div>
+      <div class="card-value" id="c-productos">—</div>
+      <div class="card-sub" id="c-rubros">—</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Unidades totales</div>
+      <div class="card-value" id="c-unidades">—</div>
+      <div class="card-sub" id="c-variantes">—</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Variantes sin stock</div>
+      <div class="card-value" id="c-cero" style="color:#ef4444">—</div>
+      <div class="card-sub" id="c-bajo">—</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Valor retail</div>
+      <div class="card-value" id="c-valor">—</div>
+      <div class="card-sub">precio efectivo × stock</div>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="chart-box">
+      <div class="box-title">Valor retail por rubro</div>
+      <div style="position:relative;height:280px"><canvas id="chart-v"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <div class="box-title">Unidades por rubro</div>
+      <div style="position:relative;height:280px"><canvas id="chart-u"></canvas></div>
+    </div>
+  </div>
+
+  <div class="table-box">
+    <div class="table-header">
+      <div class="box-title" style="margin-bottom:0">Detalle por rubro</div>
+      <div class="table-filters">
+        <button class="filter-btn active" onclick="setFilter('todos',this)">Todos</button>
+        <button class="filter-btn" onclick="setFilter('bajo',this)">Stock bajo (≤5)</button>
+      </div>
+    </div>
+    <div class="ajustes">
+      <span class="ajuste-label">
+        Descuento
+        <input class="ajuste-input" type="number" id="inp-desc" value="0" min="0" max="100"> %
+      </span>
+      <div class="ajuste-sep"></div>
+      <span class="ajuste-label">
+        Costo MP
+        <input class="ajuste-input" type="number" id="inp-mp" value="15" min="0" max="100"> %
+      </span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Rubro / Producto</th>
+          <th class="num">Unidades</th>
+          <th class="num">Variantes c/stock</th>
+          <th class="num">Precio</th>
+          <th class="num">Valor stock</th>
+        </tr>
+      </thead>
+      <tbody id="prod-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ── Rubro extraction from TN categories ──
+const RUBRO_RULES = [
+  { test: c => c.includes('GIFTCARD'),                      rubro: null },
+  { test: c => c.includes('HEADWEAR'),                      rubro: 'CAP' },
+  { test: c => c.includes('DENIM') && c.includes('SHORTS'), rubro: 'JORT' },
+  { test: c => c.includes('BOARDSHORTS'),                   rubro: 'JORT' },
+  { test: c => c.includes('OUTERWEAR'),                     rubro: 'WINDBREAKER' },
+  { test: c => c.includes('POLAR'),                         rubro: 'POLAR' },
+  { test: c => c.includes('DENIM'),                         rubro: 'DENIM' },
+  { test: c => c.includes('KNIT'),                          rubro: 'KNIT' },
+  { test: c => c.includes('TEES'),                          rubro: 'TEE' },
+  { test: c => c.includes('SHIRTS'),                        rubro: 'SHIRT' },
+  { test: c => c.includes('HOODIES'),                       rubro: 'HOODIE' },
+  { test: c => c.includes('JACKETS'),                       rubro: 'JACKET' },
+  { test: c => c.includes('POLOS'),                         rubro: 'POLO' },
+  { test: c => c.includes('BOXERS'),                        rubro: 'BOXER' },
+  { test: c => c.includes('SHORTS'),                        rubro: 'JORT' },
+  { test: c => c.includes('PANTS'),                         rubro: 'PANT' },
+  { test: c => c.includes('TANKS'),                         rubro: 'TOP' },
+  { test: c => c.includes('TOPS'),                          rubro: 'TOP' },
+  { test: c => c.includes('ACCESORIES'),                    rubro: 'ACCESORY' },
+  { test: c => c.includes('SOCKS'),                         rubro: 'SOCKS' },
+  { test: c => c.includes('BEANIE'),                        rubro: 'BEANIE' },
+  { test: c => c.includes('CREWNECK'),                      rubro: 'CREWNECK' },
+];
+
+function extractRubro(cat) {
+  if (!cat) return 'SIN RUBRO';
+  const up = cat.toUpperCase();
+  for (const rule of RUBRO_RULES) {
+    if (rule.test(up)) return rule.rubro; // null = filtrar
+  }
+  return 'OTRO';
+}
+
+// ── CSV parser (semicolon-delimited, quoted fields) ──
+function parseCSV(text) {
+  const rows = [];
+  const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const fields = [];
+    let inQ = false, field = '';
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQ && line[i+1] === '"') { field += '"'; i++; }
+        else inQ = !inQ;
+      } else if (ch === ';' && !inQ) {
+        fields.push(field.trim()); field = '';
+      } else {
+        field += ch;
+      }
+    }
+    fields.push(field.trim());
+    rows.push(fields);
+  }
+  return rows;
+}
+
+// ── Number parser (TN format: 60,000.00) ──
+function parseNum(val) {
+  if (typeof val === 'number') return isFinite(val) ? val : 0;
+  if (!val || !String(val).trim()) return 0;
+  return parseFloat(String(val).replace(/,/g, '')) || 0;
+}
+
+// ── Process TN CSV rows ──
+function processTN(rows) {
+  // cols: 0=url, 1=nombre, 2=categorías, 9=precio, 10=precioPromo, 15=stock
+  const products = {};
+  let curKey = null;
+
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r || r.length < 10) continue;
+
+    const url    = r[0] || '';
+    const nombre = r[1] || '';
+    const cat    = r[2] || '';
+
+    // First row of a product has nombre
+    if (nombre) {
+      const rubro = extractRubro(cat);
+      if (rubro === null || url === 'giftcard') { curKey = null; continue; } // skip giftcards
+      curKey = nombre;
+      if (!products[curKey]) {
+        products[curKey] = { nombre, rubro, totalStock: 0, precio: 0, variantes: 0, varCon: 0 };
+      }
+    }
+
+    if (!curKey) continue;
+
+    const stock      = parseNum(r[15]);
+    const precioBase = parseNum(r[9]);
+    const precioPromo= parseNum(r[10]);
+    const precio     = precioPromo > 0 ? precioPromo : precioBase;
+
+    products[curKey].totalStock += stock;
+    products[curKey].variantes  += 1;
+    if (stock > 0) products[curKey].varCon += 1;
+    if (precio > 0 && products[curKey].precio === 0) products[curKey].precio = precio;
+  }
+
+  // Filter: only products with at least one variant with stock
+  return Object.values(products).filter(p => p.totalStock > 0);
+}
+
+// ── File handling ──
+const dropZone  = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('over'); handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function resetToUpload() {
+  document.getElementById('upload-screen').style.display = 'flex';
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('error-msg').style.display = 'none';
+  fileInput.value = '';
+}
+
+function handleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const text = e.target.result;
+      const rows = parseCSV(text);
+      if (rows.length < 2) { showError('El archivo parece estar vacío.'); return; }
+      // Validate header
+      if (!rows[0].join('').toLowerCase().includes('nombre')) {
+        showError('No parece ser un export de Tienda Nube. Revisá que sea el CSV de Productos.'); return;
+      }
+      const products = processTN(rows);
+      if (!products.length) { showError('No se encontraron productos con stock.'); return; }
+      renderDashboard(products, file.name);
+    } catch (err) {
+      showError('Error al procesar el archivo: ' + err.message);
+    }
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+// ── Dashboard rendering ──
+let cU = null, cV = null;
+let allProducts = [], activeFilter = 'todos';
+
+function renderDashboard(products, filename) {
+  allProducts = products;
+  document.getElementById('upload-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  document.getElementById('update-date').textContent = 'Datos: ' + filename;
+
+  // Aggregate by rubro
+  const rubros = {};
+  for (const p of products) {
+    const r = p.rubro;
+    if (!rubros[r]) rubros[r] = { unidades: 0, valor: 0, prods: 0 };
+    rubros[r].unidades += p.totalStock;
+    rubros[r].valor    += p.totalStock * p.precio;
+    rubros[r].prods    += 1;
+  }
+  const sorted = Object.entries(rubros).sort((a,b) => b[1].valor - a[1].valor);
+  const labels = sorted.map(e => e[0]);
+  const unids  = sorted.map(e => e[1].unidades);
+  const vals   = sorted.map(e => e[1].valor);
+
+  const totalU = unids.reduce((a,b) => a+b, 0);
+  const totalV = vals.reduce((a,b) => a+b, 0);
+
+  // Variante-level counters
+  let varSinStock = 0, varBajo = 0;
+  for (const p of products) {
+    const sinStock = p.variantes - p.varCon;
+    varSinStock += sinStock;
+    if (p.totalStock <= 5) varBajo++;
+  }
+
+  // Cards
+  document.getElementById('c-productos').textContent = products.length.toLocaleString('es-AR');
+  document.getElementById('c-rubros').textContent = `en ${sorted.length} rubros`;
+  document.getElementById('c-unidades').textContent = totalU.toLocaleString('es-AR');
+  document.getElementById('c-variantes').textContent = `variantes en stock`;
+  document.getElementById('c-cero').textContent = varSinStock.toLocaleString('es-AR');
+  document.getElementById('c-bajo').textContent = `${varBajo} productos ≤5 unidades`;
+  document.getElementById('c-valor').textContent = formatM(totalV);
+
+  // Charts
+  const baseOpts = {
+    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#eeeeee' }, ticks: { color: '#aaa', font: { size: 10 } } },
+      y: { grid: { display: false }, ticks: { color: '#555', font: { size: 11 } } }
+    }
+  };
+
+  if (cU) cU.destroy();
+  if (cV) cV.destroy();
+
+  cU = new Chart(document.getElementById('chart-u'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: unids, backgroundColor: '#3993bb', borderRadius: 3, borderSkipped: false }] },
+    options: { ...baseOpts, plugins: { ...baseOpts.plugins, tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString('es-AR')} u` } } } }
+  });
+
+  cV = new Chart(document.getElementById('chart-v'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: vals, backgroundColor: 'rgba(57,147,187,.25)', borderColor: '#3993bb', borderWidth: 1.5, borderRadius: 3, borderSkipped: false }] },
+    options: {
+      ...baseOpts,
+      plugins: { ...baseOpts.plugins, tooltip: { callbacks: { label: ctx => ` $${Math.round(ctx.raw).toLocaleString('es-AR')}` } } },
+      scales: { ...baseOpts.scales, x: { ...baseOpts.scales.x, ticks: { color: '#aaa', font: { size: 10 }, callback: v => v >= 1e6 ? '$'+(v/1e6).toFixed(1)+'M' : v >= 1e3 ? '$'+(v/1e3).toFixed(0)+'K' : '$'+v } } }
+    }
+  });
+
+  setFilter('todos', document.querySelector('.filter-btn.active'));
+}
+
+function getMultiplier() {
+  const desc = parseFloat(document.getElementById('inp-desc').value) || 0;
+  const mp   = parseFloat(document.getElementById('inp-mp').value)  || 0;
+  return (1 - desc / 100) * (1 - mp / 100);
+}
+
+function adjValor(precio, stock) {
+  return Math.round(precio * stock * getMultiplier());
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('inp-desc').addEventListener('input', renderTable);
+  document.getElementById('inp-mp').addEventListener('input', renderTable);
+});
+
+function setFilter(mode, btn) {
+  activeFilter = mode;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderTable();
+}
+
+function toggleGroup(id, chevron) {
+  const rows = document.querySelectorAll(`[data-group="${id}"]`);
+  const isOpen = chevron.classList.contains('open');
+  rows.forEach(r => r.style.display = isOpen ? 'none' : '');
+  chevron.classList.toggle('open', !isOpen);
+}
+
+function renderTable() {
+  const tbody = document.getElementById('prod-tbody');
+  tbody.innerHTML = '';
+
+  // Group products by rubro
+  const groups = {};
+  for (const p of allProducts) {
+    if (activeFilter === 'bajo' && p.totalStock > 5) continue;
+    if (!groups[p.rubro]) groups[p.rubro] = [];
+    groups[p.rubro].push(p);
+  }
+
+  // Sort groups by total valor desc
+  const sortedGroups = Object.entries(groups).sort((a, b) => {
+    const vA = a[1].reduce((s, p) => s + p.totalStock * p.precio, 0);
+    const vB = b[1].reduce((s, p) => s + p.totalStock * p.precio, 0);
+    return vB - vA;
+  });
+
+  if (!sortedGroups.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No hay productos con ese filtro.</td></tr>';
+    return;
+  }
+
+  let grandU = 0, grandV = 0;
+
+  for (const [rubro, prods] of sortedGroups) {
+    const gid    = 'g-' + rubro.replace(/[^a-z0-9]/gi, '_');
+    const totalU = prods.reduce((s, p) => s + p.totalStock, 0);
+    const totalV = prods.reduce((s, p) => s + adjValor(p.precio, p.totalStock), 0);
+    grandU += totalU;
+    grandV += totalV;
+
+    const htr = document.createElement('tr');
+    htr.className = 'rubro-row';
+    htr.innerHTML = `
+      <td>
+        <div class="rubro-row-inner">
+          <span class="chevron" id="chev-${gid}">▶</span>
+          <span class="tag">${escapeHtml(rubro)}</span>
+          <span style="color:var(--muted);font-size:11px">${prods.length} producto${prods.length > 1 ? 's' : ''}</span>
+        </div>
+      </td>
+      <td class="num" style="font-weight:700">${totalU.toLocaleString('es-AR')}</td>
+      <td class="num"></td>
+      <td class="num"></td>
+      <td class="num" style="font-weight:700">$${totalV.toLocaleString('es-AR')}</td>
+    `;
+    htr.addEventListener('click', () => toggleGroup(gid, document.getElementById('chev-' + gid)));
+    tbody.appendChild(htr);
+
+    const sorted = [...prods].sort((a, b) => adjValor(b.precio, b.totalStock) - adjValor(a.precio, a.totalStock));
+    for (const p of sorted) {
+      const valor = adjValor(p.precio, p.totalStock);
+      const stockBadge = p.totalStock <= 5
+        ? `<span class="badge-bajo">${p.totalStock}</span>`
+        : p.totalStock.toLocaleString('es-AR');
+      const ptr = document.createElement('tr');
+      ptr.className = 'product-row';
+      ptr.setAttribute('data-group', gid);
+      ptr.style.display = 'none';
+      ptr.innerHTML = `
+        <td style="padding-left:32px;font-size:12px">${escapeHtml(p.nombre)}</td>
+        <td class="num">${stockBadge}</td>
+        <td class="num" style="color:var(--muted);font-size:12px">${p.varCon}/${p.variantes}</td>
+        <td class="num" style="font-size:12px">$${Math.round(p.precio).toLocaleString('es-AR')}</td>
+        <td class="num" style="font-size:12px">${valor > 0 ? '$'+valor.toLocaleString('es-AR') : '—'}</td>
+      `;
+      tbody.appendChild(ptr);
+    }
+  }
+
+  // Total row
+  const ttr = document.createElement('tr');
+  ttr.className = 'total-row';
+  ttr.innerHTML = `
+    <td>TOTAL</td>
+    <td class="num">${grandU.toLocaleString('es-AR')}</td>
+    <td class="num"></td>
+    <td class="num"></td>
+    <td class="num">$${grandV.toLocaleString('es-AR')}</td>
+  `;
+  tbody.appendChild(ttr);
+}
+
+function formatM(n) {
+  if (n >= 1e9) return '$'+(n/1e9).toFixed(1)+'B';
+  if (n >= 1e6) return '$'+(n/1e6).toFixed(1)+'M';
+  return '$'+Math.round(n).toLocaleString('es-AR');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
